@@ -3,19 +3,16 @@
 import argparse
 import json
 from copy import deepcopy
+from datetime import date
 from pathlib import Path
 
 from requests.exceptions import RequestException
 
 from common_sr import coordinate, load_label_mapping, pacific_timestamp
-from soda3 import query_records
+from soda3 import DEFAULT_LIMIT, opening_day_filter, query_records
 
 
 QUERY_URL = "https://data.seattle.gov/api/v3/views/5ngg-rpne/query.json"
-SOQL = (
-    "SELECT * WHERE createddate IS NOT NULL AND servicerequestnumber IS NOT NULL "
-    "ORDER BY createddate DESC, servicerequestnumber DESC LIMIT 100"
-)
 AGENCY_MAPPINGS = "Specifications/seattle_agency_mappings.csv"
 REQUEST_MAPPINGS = "Specifications/seattle_request_mappings.csv"
 SEATTLE_METADATA = {
@@ -51,9 +48,14 @@ STATUS_MAP = {
 }
 
 
-def fetch_latest_requests() -> list[dict]:
-    """Return the latest 100 published Seattle service requests."""
-    return query_records(QUERY_URL, SOQL, "Seattle")
+def fetch_latest_requests(limit: int = DEFAULT_LIMIT, *, opened_on: date | None = None) -> list[dict]:
+    """Return the requested number of recent Seattle service requests."""
+    soql = (
+        "SELECT * WHERE createddate IS NOT NULL AND servicerequestnumber IS NOT NULL "
+        f"{opening_day_filter('createddate', opened_on)}"
+        "ORDER BY createddate DESC, servicerequestnumber DESC"
+    )
+    return query_records(QUERY_URL, soql, "Seattle", limit=limit)
 
 
 def convert_seattle_results(records: list[dict]) -> dict:

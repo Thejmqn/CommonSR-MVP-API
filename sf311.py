@@ -2,23 +2,25 @@
 
 import argparse
 import json
+from datetime import date
 from pathlib import Path
 
 from requests.exceptions import RequestException
 
 from common_sr import convert_sf_results
-from soda3 import query_records
+from soda3 import DEFAULT_LIMIT, opening_day_filter, query_records
 
 QUERY_URL = "https://data.sf.gov/api/v3/views/vw6y-z8j6/query.json"
-SOQL = (
-    "SELECT * WHERE requested_datetime IS NOT NULL "
-    "ORDER BY requested_datetime DESC, service_request_id DESC LIMIT 100"
-)
 
 
-def fetch_latest_requests() -> list[dict]:
+def fetch_latest_requests(limit: int = DEFAULT_LIMIT, *, opened_on: date | None = None) -> list[dict]:
     """Return raw cases, newest first, from the SODA 3.0 query endpoint."""
-    return query_records(QUERY_URL, SOQL, "SF")
+    soql = (
+        "SELECT * WHERE requested_datetime IS NOT NULL "
+        f"{opening_day_filter('requested_datetime', opened_on)}"
+        "ORDER BY requested_datetime DESC, service_request_id DESC"
+    )
+    return query_records(QUERY_URL, soql, "SF", limit=limit)
 
 
 def main() -> None:

@@ -2,6 +2,21 @@
 
 Install dependencies with `py -3.12 -m pip install -r requirements.txt`.
 
+Set `limit` in the URL to control how many of the newest results each city
+endpoint returns:
+
+- `GET /san-francisco?limit=25`
+- `GET /seattle?limit=50`
+- `GET /baton-rouge?limit=10`
+
+The default is 100. The API returns up to the requested number of records
+and responds with HTTP 422 if the limit is zero, negative, or not an integer.
+
+Add `date=YYYYMMDD` to return requests opened on a specific day in the city's
+local time. For example, `GET /seattle?date=20261125&limit=50` returns up to
+50 requests opened in Seattle on November 25, 2026, newest first. An invalid
+date returns HTTP 422. Omit `date` to query across all days.
+
 ## San Francisco 311 requests
 
 Live requests require a valid Socrata application token in the `SOCOTRA_SECRET`
@@ -9,7 +24,7 @@ environment variable. The converter can read saved records without a token.
 
 Run `py -3.12 sf311.py` to save the latest 100 cases to
 `sf_311_common_sr.json`, or specify a path with `--output`.
-The FastAPI application also exposes `GET /san-francisco/requests` with the
+The FastAPI application also exposes `GET /san-francisco` with the
 same CommonSR response containing `cities`, `meta`, and `data`.
 
 Convert a previously retrieved raw JSON array without network access:
@@ -48,7 +63,7 @@ Run converter tests with `py -3.12 -m unittest discover -s tests`.
 
 “Latest” means the most recently opened cases (`requested_datetime`), with
 `service_request_id` descending as a tiebreaker. The query excludes missing
-opening dates and limits the response to 100 rows on the server.
+opening dates and applies the requested limit on the server.
 
 The script uses `requests.post` with the [SODA 3.0 query endpoint](https://data.sf.gov/api/v3/views/vw6y-z8j6/query.json).
 It sends the [SoQL query](https://dev.socrata.com/docs/queries/) in the JSON
@@ -56,7 +71,7 @@ body and the token in the `X-App-Token` header.
 
 ## Seattle service requests
 
-Run `py -3.12 seattle311.py` or call `GET /seattle/requests` for the latest
+Run `py -3.12 seattle311.py` or call `GET /seattle` for the latest
 100 Seattle records in CommonSR format. The CLI writes
 `seattle_311_common_sr.json` by default and accepts `--input` for offline
 conversion and `--output` for a different destination. Live queries send
@@ -76,7 +91,7 @@ labels or types without a CommonSR equivalent. Include both CSVs and
 
 ## Baton Rouge service requests
 
-Run `py -3.12 baton_rouge311.py` or call `GET /baton-rouge/requests` for the
+Run `py -3.12 baton_rouge311.py` or call `GET /baton-rouge` for the
 latest 100 Baton Rouge 311 records in CommonSR format. The CLI writes
 `baton_rouge_311_common_sr.json` by default and accepts `--input` for saved
 raw records and `--output` for a different destination. Live queries use
